@@ -177,10 +177,10 @@ routerAdd(
       }
     } catch (_) {}
 
-    const totalXml = num(textoTag(xml, ['vNF']))
-    const produtosXml = num(textoTag(xml, ['vProd']))
-    const freteXml = num(textoTag(xml, ['vFrete']))
-    const descXml = num(textoTag(xml, ['vDesc']))
+    const totalXml = num(textoNoBloco(xml, ['ICMSTot', 'total'], ['vNF']))
+    const produtosXml = num(textoNoBloco(xml, ['ICMSTot', 'total'], ['vProd']))
+    const freteXml = num(textoNoBloco(xml, ['ICMSTot', 'total'], ['vFrete']))
+    const descXml = num(textoNoBloco(xml, ['ICMSTot', 'total'], ['vDesc']))
     const numeroXml = textoTag(xml, ['nNF'])
     const serieXml = textoTag(xml, ['serie'])
 
