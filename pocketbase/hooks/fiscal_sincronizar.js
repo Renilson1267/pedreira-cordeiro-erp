@@ -180,8 +180,26 @@ routerAdd(
           timeout: 30,
         })
 
-        if (res.statusCode === 401 || res.statusCode === 403) {
-          throw new Error('Token da API fiscal recusado (HTTP ' + res.statusCode + ').')
+        if (res.statusCode === 401) {
+          throw new Error('Token da API fiscal recusado (HTTP 401). Confira o FISCAL_TOKEN.')
+        }
+        if (res.statusCode === 400 || res.statusCode === 403) {
+          // Caso clássico: o recurso de NF-e Recebidas (MDe) não está habilitado
+          // na conta do provedor para este CNPJ.
+          let corpo = ''
+          try {
+            corpo = new TextDecoder().decode(res.body || new Uint8Array())
+          } catch (_) {}
+          if (/nao autorizado|não autorizado|permissao_negada|CNPJ do emitente/i.test(corpo)) {
+            const errMde = new Error(
+              'O recurso de NF-e Recebidas (Manifestação do Destinatário) não está habilitado na conta do provedor para este CNPJ. Ative o recurso no painel do Focus NFe e tente novamente.',
+            )
+            errMde.codigo = 'MDE_NAO_HABILITADO'
+            throw errMde
+          }
+          throw new Error(
+            'API fiscal respondeu HTTP ' + res.statusCode + ': ' + corpo.slice(0, 300),
+          )
         }
         if (res.statusCode !== 200) {
           let trecho = ''
@@ -319,12 +337,18 @@ routerAdd(
       }
     } catch (errSync) {
       const msg = String(errSync?.message || errSync)
+      const codigo = errSync && errSync.codigo ? String(errSync.codigo) : ''
       try {
         configRec.set('ultimo_erro', msg)
         configRec.set('ultima_sync', new Date().toISOString())
         $app.save(configRec)
       } catch (_) {}
-      return e.json(502, { error: msg, importadas: importadas, atualizadas: atualizadas })
+      return e.json(codigo === 'MDE_NAO_HABILITADO' ? 409 : 502, {
+        error: msg,
+        codigo: codigo,
+        importadas: importadas,
+        atualizadas: atualizadas,
+      })
     }
 
     // ---------- persistir estado ----------

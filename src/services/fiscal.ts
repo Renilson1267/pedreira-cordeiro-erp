@@ -29,6 +29,22 @@ export interface ConfigFiscalResposta {
   provedores_suportados: string[]
 }
 
+export interface DiagnosticoFiscal {
+  success: boolean
+  token_configurado: boolean
+  token_valido?: boolean
+  empresa_encontrada?: boolean
+  empresa_id_provedor?: number
+  empresa_nome?: string
+  cnpj_consultado?: string
+  certificado_ok?: boolean
+  certificado_valido_ate?: string
+  mde_habilitado?: boolean
+  ambiente?: string
+  empresas_na_conta?: string[]
+  mensagem?: string
+}
+
 export interface SincronizacaoResultado {
   success: boolean
   provedor: string

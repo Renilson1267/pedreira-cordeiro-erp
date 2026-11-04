@@ -21,6 +21,7 @@ import {
   type ConfigApiFiscal,
   type ProvedorFiscal,
   type AmbienteFiscal,
+  type DiagnosticoFiscal,
 } from '@/services/fiscal'
 import {
   Cloud,
@@ -34,6 +35,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Receipt,
+  Stethoscope,
+  XCircle,
 } from 'lucide-react'
 
 /**
@@ -50,6 +53,8 @@ export default function ConfigFiscal() {
 
   const [config, setConfig] = useState<ConfigApiFiscal | null>(null)
   const [tokenConfigurado, setTokenConfigurado] = useState(false)
+  const [diag, setDiag] = useState<DiagnosticoFiscal | null>(null)
+  const [diagnosticando, setDiagnosticando] = useState(false)
 
   const [provedor, setProvedor] = useState<ProvedorFiscal>('focus_nfe')
   const [ambiente, setAmbiente] = useState<AmbienteFiscal>('producao')
@@ -88,6 +93,32 @@ export default function ConfigFiscal() {
   useEffect(() => {
     carregar()
   }, [carregar])
+
+  const handleDiagnosticar = async () => {
+    if (!currentEmpresa) return
+    try {
+      setDiagnosticando(true)
+      const res = await fiscalService.diagnosticar(currentEmpresa.id)
+      setDiag(res)
+      if (!res.mde_habilitado && res.empresa_encontrada) {
+        toast({
+          title: 'NF-e Recebidas desabilitado',
+          description: 'Ative o recurso MDe no painel do Focus NFe para sincronizar.',
+          variant: 'destructive',
+        })
+      } else if (res.mde_habilitado) {
+        toast({ title: 'Tudo pronto', description: 'Pode sincronizar as notas.' })
+      }
+    } catch (err: any) {
+      toast({
+        title: 'Falha no diagnóstico',
+        description: err?.message || 'Tente novamente.',
+        variant: 'destructive',
+      })
+    } finally {
+      setDiagnosticando(false)
+    }
+  }
 
   const handleSalvar = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -166,6 +197,20 @@ export default function ConfigFiscal() {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
+            onClick={handleDiagnosticar}
+            disabled={diagnosticando}
+            className="border-[#ECEAE4] hover:bg-teal-50 text-teal-800 rounded-xl text-xs h-9"
+            title="Verificar conta, certificado e habilitação do recurso no provedor"
+          >
+            {diagnosticando ? (
+              <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+            ) : (
+              <Stethoscope className="w-4 h-4 mr-1.5" />
+            )}
+            Diagnóstico
+          </Button>
+          <Button
+            variant="outline"
             onClick={handleSincronizar}
             disabled={sincronizando || !tokenConfigurado}
             className="border-[#ECEAE4] hover:bg-teal-50 text-teal-800 rounded-xl text-xs h-9"
@@ -221,6 +266,103 @@ export default function ConfigFiscal() {
           </div>
         </div>
       </Card>
+
+      {diag && (
+        <Card
+          className={`rounded-2xl p-4 shadow-xs border ${
+            diag.mde_habilitado
+              ? 'border-emerald-200 bg-emerald-50/40'
+              : 'border-red-200 bg-red-50/40'
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            {diag.mde_habilitado ? (
+              <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+            ) : (
+              <ShieldAlert className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+            )}
+            <div className="min-w-0 flex-1">
+              <div
+                className={`text-sm font-bold ${
+                  diag.mde_habilitado ? 'text-emerald-900' : 'text-red-900'
+                }`}
+              >
+                {diag.mde_habilitado
+                  ? 'Integração pronta no provedor'
+                  : 'Recurso de NF-e Recebidas desabilitado no provedor'}
+              </div>
+              <p className="text-[11px] text-gray-700 mt-1 whitespace-pre-line">{diag.mensagem}</p>
+
+              <dl className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                <div>
+                  <dt className="text-gray-500">Token</dt>
+                  <dd className="flex items-center gap-1 font-semibold">
+                    {diag.token_valido ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> válido
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-3 h-3 text-red-600" /> recusado
+                      </>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Empresa na conta</dt>
+                  <dd className="flex items-center gap-1 font-semibold">
+                    {diag.empresa_encontrada ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> encontrada
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-3 h-3 text-red-600" /> ausente
+                      </>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Certificado A1</dt>
+                  <dd className="flex items-center gap-1 font-semibold">
+                    {diag.certificado_ok ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> válido
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-3 h-3 text-red-600" /> ausente/vencido
+                      </>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">NF-e Recebidas (MDe)</dt>
+                  <dd className="flex items-center gap-1 font-semibold">
+                    {diag.mde_habilitado ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> habilitado
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-3 h-3 text-red-600" /> desabilitado
+                      </>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+
+              {diag.certificado_valido_ate && (
+                <p className="text-[10px] text-gray-500 mt-2">
+                  Certificado válido até{' '}
+                  {new Date(diag.certificado_valido_ate).toLocaleDateString('pt-BR')}
+                  {diag.empresa_nome ? ` • ${diag.empresa_nome}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="lg:col-span-2 rounded-2xl border-[#ECEAE4] bg-white shadow-xs p-5">
