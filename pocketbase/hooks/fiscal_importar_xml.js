@@ -124,8 +124,12 @@ routerAdd(
         headers: { Authorization: 'Basic ' + b64(token + ':') },
         timeout: 30,
       })
-      if (res.statusCode === 200 && res.raw) {
-        xml = String(res.raw)
+      if (res.statusCode === 200 && res.body) {
+        try {
+          xml = new TextDecoder().decode(res.body)
+        } catch (_) {
+          xml = ''
+        }
       } else if (res.statusCode === 404) {
         return e.json(404, {
           error:
@@ -133,9 +137,13 @@ routerAdd(
           precisa_manifestar: true,
         })
       } else {
+        let detalhe = ''
+        try {
+          detalhe = new TextDecoder().decode(res.body || new Uint8Array()).slice(0, 300)
+        } catch (_) {}
         return e.json(502, {
           error: 'API fiscal respondeu HTTP ' + res.statusCode,
-          detalhe: String(res.raw || '').slice(0, 300),
+          detalhe: detalhe,
         })
       }
     } catch (errHttp) {

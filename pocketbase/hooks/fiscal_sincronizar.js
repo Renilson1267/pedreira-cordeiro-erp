@@ -184,11 +184,21 @@ routerAdd(
           throw new Error('Token da API fiscal recusado (HTTP ' + res.statusCode + ').')
         }
         if (res.statusCode !== 200) {
-          const trecho = String(res.raw || '').slice(0, 300)
+          let trecho = ''
+          try {
+            trecho = new TextDecoder().decode(res.body || new Uint8Array()).slice(0, 300)
+          } catch (_) {}
           throw new Error('API fiscal respondeu HTTP ' + res.statusCode + ': ' + trecho)
         }
 
-        const notas = res.json || JSON.parse(res.raw || '[]')
+        let notas = res.json
+        if (!notas) {
+          try {
+            notas = JSON.parse(new TextDecoder().decode(res.body || new Uint8Array()) || '[]')
+          } catch (_) {
+            notas = []
+          }
+        }
         if (!Array.isArray(notas) || notas.length === 0) break
 
         paginas++
