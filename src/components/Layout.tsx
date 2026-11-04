@@ -47,6 +47,7 @@ import {
   Database,
   HeartPulse,
   Video,
+  FileCheck2,
 } from 'lucide-react'
 
 export default function Layout() {
@@ -85,6 +86,7 @@ export default function Layout() {
         { label: 'Conciliação', path: '/financeiro/conciliacao', icon: Landmark },
         { label: 'DRE Gerencial', path: '/financeiro/dre', icon: LineChart },
         { label: 'Fechamento Mensal', path: '/financeiro/fechamento', icon: FileBarChart2 },
+        { label: 'Conferir NF Fornecedor', path: '/financeiro/notas-fiscais', icon: FileCheck2 },
       ],
     },
     {
