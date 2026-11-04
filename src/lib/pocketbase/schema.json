@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T15:57:16.911Z",
+  "generatedAt": "2026-11-04T17:10:23.472Z",
   "collections": [
     {
       "name": "users",
@@ -4195,6 +4195,31 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "origem_nota",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["manual", "xml", "sefaz"]
+        },
+        {
+          "name": "situacao_sefaz",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "manifestacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "versao_sefaz",
+          "type": "number",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -4204,6 +4229,100 @@
         "CREATE INDEX idx_notas_forn_fornecedor ON notas_fornecedor (fornecedor_id)",
         "CREATE INDEX idx_notas_forn_numero ON notas_fornecedor (numero)",
         "CREATE INDEX idx_notas_forn_chave ON notas_fornecedor (chave_acesso)"
+      ]
+    },
+    {
+      "name": "config_api_fiscal",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "empresa_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "empresas"
+        },
+        {
+          "name": "provedor",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["focus_nfe", "nuvem_fiscal", "outro"]
+        },
+        {
+          "name": "ambiente",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["producao", "homologacao"]
+        },
+        {
+          "name": "cnpj_consulta",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sincronizar_diario",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultima_versao",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultima_sync",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultimo_erro",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_importadas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_config_fiscal_empresa ON config_api_fiscal (empresa_id)",
+        "CREATE INDEX idx_config_fiscal_cnpj ON config_api_fiscal (cnpj_consulta)"
       ]
     }
   ]

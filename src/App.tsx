@@ -27,6 +27,7 @@ const Conciliacao = lazy(() => import('@/pages/financeiro/Conciliacao'))
 const DRE = lazy(() => import('@/pages/financeiro/DRE'))
 const FechamentoMensal = lazy(() => import('@/pages/financeiro/FechamentoMensal'))
 const NotasFornecedor = lazy(() => import('@/pages/financeiro/NotasFornecedor'))
+const ConfigFiscal = lazy(() => import('@/pages/cadastros/ConfigFiscal'))
 
 const Clientes = lazy(() => import('@/pages/cadastros/Clientes'))
 const Fornecedores = lazy(() => import('@/pages/cadastros/Fornecedores'))
@@ -91,6 +92,7 @@ export default function App() {
                   <Route path="/financeiro/dre" element={<DRE />} />
                   <Route path="/financeiro/fechamento" element={<FechamentoMensal />} />
                   <Route path="/financeiro/notas-fiscais" element={<NotasFornecedor />} />
+                  <Route path="/cadastros/integracao-fiscal" element={<ConfigFiscal />} />
 
                   {/* Frotas & Pedreira */}
                   <Route path="/frotas/veiculos" element={<Veiculos />} />

@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/select'
 import { toast } from '@/hooks/use-toast'
 import { estaDentroDoPeriodo, calcularDatasPeriodoRapido } from '@/lib/periodo'
+import { fiscalService } from '@/services/fiscal'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { Fornecedor, PlanoConta, CentroCusto, ContaPagar } from '@/types/erp'
 import {
@@ -68,6 +69,7 @@ import {
   ExternalLink,
   RefreshCw,
   Info,
+  CloudDownload,
 } from 'lucide-react'
 
 const ITEM_VAZIO: ItemNotaFornecedor = {
@@ -108,6 +110,7 @@ export default function NotasFornecedor() {
   // Filtros
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search, 250)
+  const [sincronizandoSefaz, setSincronizandoSefaz] = useState(false)
   const [statusFiltro, setStatusFiltro] = useState<'todas' | StatusNotaFornecedor>('todas')
   const [opcaoPeriodo, setOpcaoPeriodo] = useState('este_mes')
   const [dataInicio, setDataInicio] = useState('')
@@ -732,6 +735,42 @@ export default function NotasFornecedor() {
 
         {canEdit && (
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={async () => {
+                if (!currentEmpresa) return
+                try {
+                  setSincronizandoSefaz(true)
+                  const res = await fiscalService.sincronizar(currentEmpresa.id)
+                  toast({
+                    title: `${res.importadas} nota(s) recebida(s) da SEFAZ`,
+                    description: `${res.atualizadas} atualizada(s) • ${res.ignoradas} sem alteração.`,
+                  })
+                  await loadData()
+                } catch (err: any) {
+                  const msg = String(err?.message || err)
+                  toast({
+                    title: 'Sincronização indisponível',
+                    description: msg.includes('FISCAL_TOKEN')
+                      ? 'Cadastre o token da API fiscal em Cadastros → Integração Fiscal.'
+                      : msg,
+                    variant: 'destructive',
+                  })
+                } finally {
+                  setSincronizandoSefaz(false)
+                }
+              }}
+              disabled={sincronizandoSefaz}
+              className="border-[#ECEAE4] hover:bg-teal-50 text-teal-800 rounded-xl text-xs h-9"
+              title="Buscar as notas emitidas contra o CNPJ da empresa na SEFAZ"
+            >
+              {sincronizandoSefaz ? (
+                <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+              ) : (
+                <CloudDownload className="w-4 h-4 mr-1.5" />
+              )}
+              Buscar na SEFAZ
+            </Button>
             <Button
               variant="outline"
               onClick={() => setImportOpen(true)}
