@@ -81,12 +81,12 @@ export default function Layout() {
       items: [
         { label: 'Vendas', path: '/financeiro/vendas', icon: ShoppingCart },
         { label: 'Entrega', path: '/financeiro/entrega', icon: Truck },
+        { label: 'Conferir NF Fornecedor', path: '/financeiro/notas-fiscais', icon: FileCheck2 },
         { label: 'Contas a Pagar', path: '/financeiro/pagar', icon: ArrowDownLeft },
         { label: 'Contas a Receber', path: '/financeiro/receber', icon: ArrowUpRight },
         { label: 'Conciliação', path: '/financeiro/conciliacao', icon: Landmark },
         { label: 'DRE Gerencial', path: '/financeiro/dre', icon: LineChart },
         { label: 'Fechamento Mensal', path: '/financeiro/fechamento', icon: FileBarChart2 },
-        { label: 'Conferir NF Fornecedor', path: '/financeiro/notas-fiscais', icon: FileCheck2 },
       ],
     },
     {
