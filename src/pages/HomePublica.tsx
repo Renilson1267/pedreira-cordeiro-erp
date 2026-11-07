@@ -52,6 +52,7 @@ import {
   Play,
   Tv,
   Radio,
+  Instagram,
 } from 'lucide-react'
 
 // As fotos reais autênticas importadas diretamente como assets compilados
@@ -346,6 +347,17 @@ export default function HomePublica() {
                 <span>Sou colaborador</span>
                 <ExternalLink className="w-3 h-3 text-amber-300" />
               </a>
+              <span className="hidden sm:inline text-slate-700">|</span>
+              <a
+                href={INSTITUCIONAL_CONFIG.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold text-white bg-gradient-to-r from-[#C13584] via-[#E1306C] to-[#F56040] hover:brightness-110 transition-all px-2.5 py-1 rounded-md border border-pink-400/40 shadow-xs"
+                title={`Instagram oficial ${INSTITUCIONAL_CONFIG.instagramHandle}`}
+              >
+                <Instagram className="w-3.5 h-3.5" />
+                <span>{INSTITUCIONAL_CONFIG.instagramHandle}</span>
+              </a>
             </div>
           </div>
         </div>
@@ -585,6 +597,19 @@ export default function HomePublica() {
                 >
                   <span>Acessar Sistema (Gestão Heavy)</span>
                   <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+                </a>
+
+                <a
+                  href={INSTITUCIONAL_CONFIG.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMenuMobileAberto(false)}
+                  className="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl bg-gradient-to-r from-[#C13584] via-[#E1306C] to-[#F56040] text-white text-xs font-bold shadow-xs hover:brightness-110 transition-all"
+                  title={`Instagram oficial ${INSTITUCIONAL_CONFIG.instagramHandle}`}
+                >
+                  <Instagram className="w-3.5 h-3.5" />
+                  <span>Siga no Instagram {INSTITUCIONAL_CONFIG.instagramHandle}</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-white/80" />
                 </a>
 
                 <div className="flex items-center justify-between pt-1">
@@ -3148,7 +3173,30 @@ export default function HomePublica() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+                {/* Instagram Oficial */}
+                <a
+                  href={INSTITUCIONAL_CONFIG.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group bg-[#F8FAFC] p-6 rounded-2xl border border-blue-100 space-y-3 hover:border-[#E1306C] hover:shadow-lg transition-all"
+                  title={`Seguir ${INSTITUCIONAL_CONFIG.instagramHandle} no Instagram`}
+                >
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#C13584] via-[#E1306C] to-[#F56040] text-white flex items-center justify-center shadow-md shadow-pink-700/20">
+                    <Instagram className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-bold text-[#0A2540]">Instagram</h4>
+                  <p className="text-xs text-slate-600">
+                    Obras, concretagens e o dia a dia das nossas unidades.
+                  </p>
+                  <div className="pt-1">
+                    <span className="inline-flex items-center gap-1.5 text-base font-black text-[#C13584] group-hover:underline">
+                      {INSTITUCIONAL_CONFIG.instagramHandle}
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </a>
+
                 {/* Telefone 0800 */}
                 <div className="bg-[#F8FAFC] p-6 rounded-2xl border border-blue-100 space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-[#1D4ED8] text-white flex items-center justify-center shadow-md shadow-blue-800/20">
@@ -3382,6 +3430,26 @@ export default function HomePublica() {
                   </div>
                   <div className="text-[11px] text-slate-400">
                     Atendimento de segunda a sábado em todas as 5 unidades
+                  </div>
+                </div>
+
+                {/* Redes Sociais */}
+                <div className="pt-3 border-t border-[#1E3A8A]/60">
+                  <span className="text-xs uppercase tracking-wider font-bold text-white block mb-2">
+                    Redes Sociais
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={INSTITUCIONAL_CONFIG.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#C13584] via-[#E1306C] to-[#F56040] hover:brightness-110 text-white text-xs font-bold transition-all shadow-md border border-pink-400/40"
+                      title={`Instagram oficial ${INSTITUCIONAL_CONFIG.instagramHandle}`}
+                    >
+                      <Instagram className="w-4 h-4" />
+                      <span>{INSTITUCIONAL_CONFIG.instagramHandle}</span>
+                      <ExternalLink className="w-3 h-3 text-white/80" />
+                    </a>
                   </div>
                 </div>
               </div>

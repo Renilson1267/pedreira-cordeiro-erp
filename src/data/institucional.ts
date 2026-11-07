@@ -56,6 +56,11 @@ export const INSTITUCIONAL_CONFIG = {
   whatsappUrlLokotrack:
     'https://wa.me/5583988996640?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento%20de%20loca%C3%A7%C3%A3o%20do%20britador%20Lokotrack.',
 
+  // Instagram Oficial da GC Mix Concreto
+  instagramUsuario: 'gcmixconcreto',
+  instagramHandle: '@gcmixconcreto',
+  instagramUrl: 'https://www.instagram.com/gcmixconcreto',
+
   // E-mail Comercial
   emailComercial: 'pedreiracordeiro@gmail.com',
 
