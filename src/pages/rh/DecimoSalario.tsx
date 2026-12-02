@@ -206,7 +206,7 @@ export default function DecimoSalario() {
     })
   }
 
-  const itensParaImpressao = useMemo(() => {
+  const itensParaImpressao = useMemo<(ItemDecimo & { id?: string | number })[]>(() => {
     if (selectedIds.length > 0) {
       const set = new Set(selectedIds)
       return itensFiltrados.filter((i) => set.has(i.funcionario.id))
@@ -225,7 +225,7 @@ export default function DecimoSalario() {
     return partes.join(' · ')
   }, [unidadeFiltro, mesReferencia, excluirTerceiros, selectedIds.length])
 
-  const colunas = useMemo<ColunaRelatorioImpressao<ItemDecimo>[]>(
+  const colunas = useMemo<ColunaRelatorioImpressao<ItemDecimo & { id?: string | number }>[]>(
     () => [
       {
         key: 'nome',

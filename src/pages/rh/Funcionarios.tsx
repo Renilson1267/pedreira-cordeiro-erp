@@ -1072,7 +1072,7 @@ export default function Funcionarios() {
                 />
                 <datalist id="lista-unidades-filial">
                   {UNIDADES_GC.map((u) => (
-                    <option key={u.id} value={u.nome} />
+                    <option key={u.id} value={u.cidade} />
                   ))}
                 </datalist>
               </div>

@@ -90,6 +90,13 @@ export const fiscalService = {
     })
   },
 
+  async diagnosticar(empresaId: string): Promise<DiagnosticoFiscal> {
+    return pb.send<DiagnosticoFiscal>(
+      `/backend/v1/fiscal/diagnostico?empresa_id=${encodeURIComponent(empresaId)}`,
+      { method: 'GET' },
+    )
+  },
+
   async sincronizar(empresaId: string): Promise<SincronizacaoResultado> {
     return pb.send<SincronizacaoResultado>('/backend/v1/fiscal/sincronizar', {
       method: 'POST',
