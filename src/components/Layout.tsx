@@ -46,6 +46,7 @@ import {
   CreditCard,
   Database,
   HeartPulse,
+  Gift,
   Video,
   FileCheck2,
   Cloud,
@@ -104,6 +105,7 @@ export default function Layout() {
       items: [
         { label: 'Funcionários & Equipe', path: '/rh/funcionarios', icon: Users },
         { label: 'Folha de Horas Extras', path: '/rh/horas-extras', icon: Clock },
+        { label: '13º Salário (Décimo)', path: '/folha', icon: Gift },
         { label: 'Exames Periódicos', path: '/rh/exames-periodicos', icon: HeartPulse },
       ],
     },

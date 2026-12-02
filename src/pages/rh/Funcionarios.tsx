@@ -47,6 +47,7 @@ import {
 } from 'lucide-react'
 import { formatarCpf, apenasDigitos, formatarTelefoneBrasil, validarCpf } from '@/lib/brasilApi'
 import { ImportadorFuncionariosModal } from '@/components/rh/ImportadorFuncionariosModal'
+import { UNIDADES_GC } from '@/data/institucional'
 import { useDebounce } from '@/hooks/useDebounce'
 
 const SETOR_COLORS: Record<SetorFuncionario, { bg: string; text: string; border: string }> = {
@@ -88,6 +89,8 @@ export default function Funcionarios() {
   const [nome, setNome] = useState('')
   const [cpf, setCpf] = useState('')
   const [cargo, setCargo] = useState('')
+  const [tipoColaborador, setTipoColaborador] = useState<'CLT' | 'Terceiro'>('CLT')
+  const [unidade, setUnidade] = useState('')
   const [setor, setSetor] = useState<SetorFuncionario>('Britagem')
   const [dataAdmissao, setDataAdmissao] = useState(() => new Date().toISOString().slice(0, 10))
   const [salario, setSalario] = useState<number>(0)
@@ -150,6 +153,8 @@ export default function Funcionarios() {
     setEditingId(null)
     setNome('')
     setCpf('')
+    setTipoColaborador('CLT')
+    setUnidade('')
     setCargo('')
     setSetor('Britagem')
     setDataAdmissao(new Date().toISOString().slice(0, 10))
@@ -167,6 +172,8 @@ export default function Funcionarios() {
     setEditingId(f.id)
     setNome(f.nome)
     setCpf(f.cpf ? formatarCpf(f.cpf) : '')
+    setTipoColaborador(f.tipo_colaborador === 'Terceiro' ? 'Terceiro' : 'CLT')
+    setUnidade(f.unidade || '')
     setCargo(f.cargo)
     setSetor(f.setor)
     setDataAdmissao(f.data_admissao ? f.data_admissao.slice(0, 10) : '')
@@ -208,6 +215,8 @@ export default function Funcionarios() {
         empresa_id: currentEmpresa!.id,
         nome: nome.trim(),
         cpf: cpf.trim() || null,
+        tipo_colaborador: tipoColaborador,
+        unidade: unidade.trim() || null,
         cargo: cargo.trim(),
         setor,
         data_admissao: dataAdmissao ? new Date(dataAdmissao).toISOString() : null,
@@ -1037,12 +1046,46 @@ export default function Funcionarios() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
+                <Label className="text-xs font-semibold text-gray-700">Tipo de Colaborador *</Label>
+                <Select
+                  value={tipoColaborador}
+                  onValueChange={(v: 'CLT' | 'Terceiro') => setTipoColaborador(v)}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CLT">CLT (Folha da empresa)</SelectItem>
+                    <SelectItem value="Terceiro">Terceiro (Folha à parte)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold text-gray-700">Unidade / Filial</Label>
+                <Input
+                  value={unidade}
+                  onChange={(e) => setUnidade(e.target.value)}
+                  placeholder="Ex: São José do Egito"
+                  list="lista-unidades-filial"
+                  className="with-datalist mt-1"
+                />
+                <datalist id="lista-unidades-filial">
+                  {UNIDADES_GC.map((u) => (
+                    <option key={u.id} value={u.nome} />
+                  ))}
+                </datalist>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
                 <Label className="text-xs font-semibold text-gray-700">CPF</Label>
                 <Input
                   value={cpf}
                   onChange={handleCpfChange}
                   onBlur={handleCpfBlur}
-                  placeholder="000.000.000-00"
+                  placeholder="000.000.000-00 (opcional p/ Terceiro)"
                   className="mt-1 font-mono text-xs"
                 />
               </div>

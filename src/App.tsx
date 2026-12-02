@@ -51,6 +51,7 @@ const Entregas = lazy(() => import('@/pages/frotas/Entregas'))
 const Funcionarios = lazy(() => import('@/pages/rh/Funcionarios'))
 const HorasExtras = lazy(() => import('@/pages/rh/HorasExtras'))
 const ExamesPeriodicos = lazy(() => import('@/pages/rh/ExamesPeriodicos'))
+const DecimoSalario = lazy(() => import('@/pages/rh/DecimoSalario'))
 const ManualPage = lazy(() => import('@/pages/Manual'))
 
 export default function App() {
@@ -104,6 +105,8 @@ export default function App() {
                   <Route path="/rh/funcionarios" element={<Funcionarios />} />
                   <Route path="/rh/horas-extras" element={<HorasExtras />} />
                   <Route path="/rh/exames-periodicos" element={<ExamesPeriodicos />} />
+                  <Route path="/folha" element={<DecimoSalario />} />
+                  <Route path="/rh/decimo" element={<DecimoSalario />} />
 
                   {/* Cadastros */}
                   <Route path="/cadastros/clientes" element={<Clientes />} />

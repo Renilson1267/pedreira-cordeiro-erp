@@ -409,6 +409,8 @@ export type SetorFuncionario =
 
 export type StatusFuncionario = 'ativo' | 'ferias' | 'afastado' | 'demitido'
 
+export type TipoColaborador = 'CLT' | 'Terceiro'
+
 export interface Funcionario {
   id: string
   empresa_id: string
@@ -424,6 +426,8 @@ export interface Funcionario {
   chave_pix?: string
   banco_conta?: string
   observacoes?: string
+  tipo_colaborador?: TipoColaborador
+  unidade?: string
   created: string
   updated: string
 }
