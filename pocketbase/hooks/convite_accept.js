@@ -25,6 +25,20 @@ routerAdd(
       return e.json(400, { error: 'Este convite já foi utilizado ou expirou' })
     }
 
+    // Segurança: apenas o e-mail convidado pode aceitar o convite
+    const emailConvite = String(convite.getString('email') || '')
+      .trim()
+      .toLowerCase()
+    const emailUsuario = String(authRecord.getString('email') || '')
+      .trim()
+      .toLowerCase()
+    if (!emailConvite || !emailUsuario || emailConvite !== emailUsuario) {
+      return e.json(403, {
+        error:
+          'Este convite não pertence à sua conta. Use o e-mail para o qual o convite foi enviado.',
+      })
+    }
+
     const empresaId = convite.getString('empresa_id')
     const role = convite.getString('role') || 'financeiro'
 

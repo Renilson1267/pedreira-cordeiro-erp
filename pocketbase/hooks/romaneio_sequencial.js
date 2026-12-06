@@ -1,6 +1,10 @@
 // Hook PocketBase para geração atômica e imutável de sequencial de romaneio
 // Garante numeração única e estritamente incremental por empresa (ex: RMD-2026-00001)
 // Impede alteração do sequencial após a criação.
+// Performance: NUNCA varre entregas/vendas para achar o maior número — usa SEMPRE
+// o registro de contador dedicado da coleção `contadores_sequenciais`
+// (índice único por empresa+tipo+ano garante atomicidade; em corrida, quem salvar
+// segundo recebe erro de chave única e reconsulta o contador já criado).
 // NOTA IMPORTANTE: Todo o código de helper fica INLINE dentro de cada callback (regra de escopo da JSVM do PocketBase).
 
 // 1. Hook ao criar registro de entrega
@@ -59,39 +63,38 @@ onRecordCreate((e) => {
       contadorRec.set('ultimo_numero', proximoNumero)
       $app.save(contadorRec)
     } else {
-      let maxExistente = 0
-      try {
-        const entMax = $app.findRecordsByFilter(
-          'entregas',
-          `empresa_id = '${empresaId}' && sequencial_romaneio ~ 'RMD-${ano}-'`,
-          '-numero_sequencial',
-          1,
-          0,
-        )
-        if (entMax && entMax.length > 0) {
-          maxExistente = Math.max(maxExistente, entMax[0].getInt('numero_sequencial') || 0)
-        }
-      } catch (_) {}
-      try {
-        const vendMax = $app.findRecordsByFilter(
-          'vendas',
-          `empresa_id = '${empresaId}' && sequencial_romaneio ~ 'RMD-${ano}-'`,
-          '-numero_sequencial',
-          1,
-          0,
-        )
-        if (vendMax && vendMax.length > 0) {
-          maxExistente = Math.max(maxExistente, vendMax[0].getInt('numero_sequencial') || 0)
-        }
-      } catch (_) {}
-
-      proximoNumero = maxExistente + 1
+      // Contador ainda não existe para empresa/tipo/ano: criá-lo de forma atômica.
+      // O índice único (empresa_id, tipo, ano) faz a segunda criação concorrente falhar
+      // e reconsultar o registro já gravado — sem varredura de entregas/vendas.
       const novoContador = new Record(contadoresCol)
       novoContador.set('empresa_id', empresaId)
       novoContador.set('tipo', 'romaneio')
       novoContador.set('ano', ano)
-      novoContador.set('ultimo_numero', proximoNumero)
-      $app.save(novoContador)
+      novoContador.set('ultimo_numero', 1)
+      try {
+        $app.save(novoContador)
+        proximoNumero = 1
+      } catch (errCorrida) {
+        try {
+          const listC = $app.findRecordsByFilter(
+            'contadores_sequenciais',
+            `empresa_id = '${empresaId}' && tipo = 'romaneio' && ano = ${ano}`,
+            '-created',
+            1,
+            0,
+          )
+          if (listC && listC.length > 0) {
+            contadorRec = listC[0]
+            proximoNumero = (contadorRec.getInt('ultimo_numero') || 0) + 1
+            contadorRec.set('ultimo_numero', proximoNumero)
+            $app.save(contadorRec)
+          } else {
+            throw errCorrida
+          }
+        } catch (errFinal) {
+          throw errFinal
+        }
+      }
     }
 
     const numPadded = String(proximoNumero).padStart(5, '0')
@@ -141,26 +144,32 @@ onRecordUpdate((e) => {
       contadorRec.set('ultimo_numero', proximoNumero)
       $app.save(contadorRec)
     } else {
-      let maxExistente = 0
-      try {
-        const entMax = $app.findRecordsByFilter(
-          'entregas',
-          `empresa_id = '${empresaId}' && sequencial_romaneio ~ 'RMD-${ano}-'`,
-          '-numero_sequencial',
-          1,
-          0,
-        )
-        if (entMax && entMax.length > 0) {
-          maxExistente = Math.max(maxExistente, entMax[0].getInt('numero_sequencial') || 0)
-        }
-      } catch (_) {}
-      proximoNumero = maxExistente + 1
+      // Contador ausente: criação atômica pelo índice único, sem varredura de entregas.
       const novoContador = new Record(contadoresCol)
       novoContador.set('empresa_id', empresaId)
       novoContador.set('tipo', 'romaneio')
       novoContador.set('ano', ano)
-      novoContador.set('ultimo_numero', proximoNumero)
-      $app.save(novoContador)
+      novoContador.set('ultimo_numero', 1)
+      try {
+        $app.save(novoContador)
+        proximoNumero = 1
+      } catch (errCorrida) {
+        const listC = $app.findRecordsByFilter(
+          'contadores_sequenciais',
+          `empresa_id = '${empresaId}' && tipo = 'romaneio' && ano = ${ano}`,
+          '-created',
+          1,
+          0,
+        )
+        if (listC && listC.length > 0) {
+          contadorRec = listC[0]
+          proximoNumero = (contadorRec.getInt('ultimo_numero') || 0) + 1
+          contadorRec.set('ultimo_numero', proximoNumero)
+          $app.save(contadorRec)
+        } else {
+          throw errCorrida
+        }
+      }
     }
 
     const numPadded = String(proximoNumero).padStart(5, '0')
@@ -208,39 +217,32 @@ onRecordCreate((e) => {
       contadorRec.set('ultimo_numero', proximoNumero)
       $app.save(contadorRec)
     } else {
-      let maxExistente = 0
-      try {
-        const entMax = $app.findRecordsByFilter(
-          'entregas',
-          `empresa_id = '${empresaId}' && sequencial_romaneio ~ 'RMD-${ano}-'`,
-          '-numero_sequencial',
-          1,
-          0,
-        )
-        if (entMax && entMax.length > 0) {
-          maxExistente = Math.max(maxExistente, entMax[0].getInt('numero_sequencial') || 0)
-        }
-      } catch (_) {}
-      try {
-        const vendMax = $app.findRecordsByFilter(
-          'vendas',
-          `empresa_id = '${empresaId}' && sequencial_romaneio ~ 'RMD-${ano}-'`,
-          '-numero_sequencial',
-          1,
-          0,
-        )
-        if (vendMax && vendMax.length > 0) {
-          maxExistente = Math.max(maxExistente, vendMax[0].getInt('numero_sequencial') || 0)
-        }
-      } catch (_) {}
-
-      proximoNumero = maxExistente + 1
+      // Contador ausente: criação atômica pelo índice único, sem varredura de entregas/vendas.
       const novoContador = new Record(contadoresCol)
       novoContador.set('empresa_id', empresaId)
       novoContador.set('tipo', 'romaneio')
       novoContador.set('ano', ano)
-      novoContador.set('ultimo_numero', proximoNumero)
-      $app.save(novoContador)
+      novoContador.set('ultimo_numero', 1)
+      try {
+        $app.save(novoContador)
+        proximoNumero = 1
+      } catch (errCorrida) {
+        const listC = $app.findRecordsByFilter(
+          'contadores_sequenciais',
+          `empresa_id = '${empresaId}' && tipo = 'romaneio' && ano = ${ano}`,
+          '-created',
+          1,
+          0,
+        )
+        if (listC && listC.length > 0) {
+          contadorRec = listC[0]
+          proximoNumero = (contadorRec.getInt('ultimo_numero') || 0) + 1
+          contadorRec.set('ultimo_numero', proximoNumero)
+          $app.save(contadorRec)
+        } else {
+          throw errCorrida
+        }
+      }
     }
 
     const numPadded = String(proximoNumero).padStart(5, '0')
@@ -290,26 +292,32 @@ onRecordUpdate((e) => {
       contadorRec.set('ultimo_numero', proximoNumero)
       $app.save(contadorRec)
     } else {
-      let maxExistente = 0
-      try {
-        const vendMax = $app.findRecordsByFilter(
-          'vendas',
-          `empresa_id = '${empresaId}' && sequencial_romaneio ~ 'RMD-${ano}-'`,
-          '-numero_sequencial',
-          1,
-          0,
-        )
-        if (vendMax && vendMax.length > 0) {
-          maxExistente = Math.max(maxExistente, vendMax[0].getInt('numero_sequencial') || 0)
-        }
-      } catch (_) {}
-      proximoNumero = maxExistente + 1
+      // Contador ausente: criação atômica pelo índice único, sem varredura de vendas.
       const novoContador = new Record(contadoresCol)
       novoContador.set('empresa_id', empresaId)
       novoContador.set('tipo', 'romaneio')
       novoContador.set('ano', ano)
-      novoContador.set('ultimo_numero', proximoNumero)
-      $app.save(novoContador)
+      novoContador.set('ultimo_numero', 1)
+      try {
+        $app.save(novoContador)
+        proximoNumero = 1
+      } catch (errCorrida) {
+        const listC = $app.findRecordsByFilter(
+          'contadores_sequenciais',
+          `empresa_id = '${empresaId}' && tipo = 'romaneio' && ano = ${ano}`,
+          '-created',
+          1,
+          0,
+        )
+        if (listC && listC.length > 0) {
+          contadorRec = listC[0]
+          proximoNumero = (contadorRec.getInt('ultimo_numero') || 0) + 1
+          contadorRec.set('ultimo_numero', proximoNumero)
+          $app.save(contadorRec)
+        } else {
+          throw errCorrida
+        }
+      }
     }
 
     const numPadded = String(proximoNumero).padStart(5, '0')

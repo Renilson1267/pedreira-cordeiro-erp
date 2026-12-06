@@ -31,54 +31,157 @@ routerAdd(
       return e.json(403, { error: 'Apenas administradores podem gerenciar operadores' })
     }
 
-    try {
-      // Buscar todos os usuários
-      const allUsers = $app.findRecordsByFilter(
-        '_pb_users_auth_',
-        "email != ''",
-        '-created',
-        200,
-        0,
-      )
-      const allMembros = $app.findRecordsByFilter('empresa_membros', "id != ''", '', 1000, 0)
-      const allEmpresas = $app.findRecordsByFilter('empresas', "id != ''", 'nome_fantasia', 100, 0)
+    const body = e.requestInfo().body || {}
+    const query = e.requestInfo().query || {}
+    let page = parseInt(String(query.page || body.page || '1'), 10)
+    let perPage = parseInt(String(query.perPage || body.perPage || '100'), 10)
+    if (isNaN(page) || page < 1) page = 1
+    if (isNaN(perPage) || perPage < 1) perPage = 100
+    if (perPage > 200) perPage = 200
 
-      const empresaMap = {}
-      for (const emp of allEmpresas) {
-        empresaMap[emp.id] = {
-          id: emp.id,
-          nome_fantasia: emp.getString('nome_fantasia'),
-          cnpj: emp.getString('cnpj'),
+    try {
+      // Segurança: o admin só enxerga usuários das empresas em que ele mesmo é membro.
+      const minhasEmpresasIds = []
+      try {
+        const minhasEmpresas = $app.findRecordsByFilter(
+          'empresa_membros',
+          `usuario_id = '${authRecord.id}'`,
+          '-created',
+          100,
+          0,
+        )
+        for (const em of minhasEmpresas) {
+          minhasEmpresasIds.push(em.getString('empresa_id'))
         }
+      } catch (_) {}
+
+      if (minhasEmpresasIds.length === 0) {
+        return e.json(200, {
+          success: true,
+          operadores: [],
+          page: page,
+          perPage: perPage,
+          totalItems: 0,
+          totalPages: 0,
+        })
       }
 
-      const membrosPorUsuario = {}
+      // Buscar TODOS os membros das empresas visíveis ao admin (em páginas, sem carregar tudo de uma vez)
+      const allMembros = []
+      const idMapMembros = new Map()
+      let paginaMembros = 1
+      const TAM_PAGINA_MEMBROS = 200
+      while (true) {
+        const filtroMembros =
+          minhasEmpresasIds.length === 1
+            ? `empresa_id = '${minhasEmpresasIds[0]}'`
+            : `(${minhasEmpresasIds.map((id) => `empresa_id = '${id}'`).join(' || ')})`
+        const pagina = $app.findRecordsByFilter(
+          'empresa_membros',
+          filtroMembros,
+          '-created',
+          TAM_PAGINA_MEMBROS,
+          (paginaMembros - 1) * TAM_PAGINA_MEMBROS,
+        )
+        if (pagina && pagina.length > 0) {
+          for (const m of pagina) {
+            const uid = m.getString('usuario_id')
+            if (!idMapMembros.has(uid)) {
+              idMapMembros.set(uid, true)
+              allMembros.push(m)
+            }
+          }
+        }
+        if (!pagina || pagina.length < TAM_PAGINA_MEMBROS) break
+        paginaMembros++
+        if (paginaMembros > 100) break // trava de segurança
+      }
+
+      // IDs dos usuários da(s) empresa(s) do admin — nenhum usuário de fora pode vazar
+      const userIds = new Map()
+      for (const m of allMembros) {
+        userIds.set(m.getString('usuario_id'), true)
+      }
+
+      // Empresa(s) do admin para resolver nomes — Map em vez de objeto indexado por variável
+      const empresaMap = new Map()
+      try {
+        const filtroEmpresas =
+          minhasEmpresasIds.length === 1
+            ? `id = '${minhasEmpresasIds[0]}'`
+            : `(${minhasEmpresasIds.map((id) => `id = '${id}'`).join(' || ')})`
+        const allEmpresas = $app.findRecordsByFilter(
+          'empresas',
+          filtroEmpresas,
+          'nome_fantasia',
+          100,
+          0,
+        )
+        for (const emp of allEmpresas) {
+          empresaMap.set(emp.id, {
+            id: emp.id,
+            nome_fantasia: emp.getString('nome_fantasia'),
+            cnpj: emp.getString('cnpj'),
+          })
+        }
+      } catch (_) {}
+
+      const membrosPorUsuario = new Map()
       for (const m of allMembros) {
         const uid = m.getString('usuario_id')
-        if (!membrosPorUsuario[uid]) {
-          membrosPorUsuario[uid] = []
+        if (!membrosPorUsuario.has(uid)) {
+          membrosPorUsuario.set(uid, [])
         }
-        membrosPorUsuario[uid].push({
+        membrosPorUsuario.get(uid).push({
           id: m.id,
           empresa_id: m.getString('empresa_id'),
-          empresa_nome: empresaMap[m.getString('empresa_id')]?.nome_fantasia || 'Empresa',
+          empresa_nome: empresaMap.get(m.getString('empresa_id'))?.nome_fantasia || 'Empresa',
           role: m.getString('role'),
         })
       }
 
-      const result = allUsers.map((u) => {
-        const userMembros = membrosPorUsuario[u.id] || []
+      // Paginação no cliente (server-side): busca por fatias de IDs (a linguagem de
+      // filtro do PocketBase não tem operador IN) e pagina em memória.
+      const ids = Array.from(userIds.keys())
+      const usuariosVisiveis = []
+      const limiteTotal = 5000 // trava de segurança
+      for (
+        let i = 0;
+        i < ids.length && usuariosVisiveis.length < limiteTotal;
+        i += TAM_PAGINA_MEMBROS
+      ) {
+        const fatia = ids.slice(i, i + TAM_PAGINA_MEMBROS)
+        if (fatia.length === 0) continue
+        const filtroIds = fatia.map((id) => `id = '${id}'`).join(' || ')
+        const pagina = $app.findRecordsByFilter(
+          '_pb_users_auth_',
+          `(${filtroIds})`,
+          '-created',
+          TAM_PAGINA_MEMBROS,
+          0,
+        )
+        for (const u of pagina) {
+          usuariosVisiveis.push(u)
+        }
+      }
+
+      const totalUsuarios = usuariosVisiveis.length
+      const totalPages = perPage > 0 ? Math.ceil(totalUsuarios / perPage) : 0
+      const ini = (page - 1) * perPage
+      const paginaVisivel = usuariosVisiveis.slice(ini, ini + perPage)
+
+      const result = paginaVisivel.map((u) => {
+        const userMembros = membrosPorUsuario.get(u.id) || []
         // Preferir o papel admin se tiver, senão o primeiro papel
         const primaryMembro = userMembros.find((m) => m.role === 'admin') || userMembros[0] || null
 
         const ativoVal = u.get('ativo')
         const isAtivo = ativoVal === undefined || ativoVal === null ? true : Boolean(ativoVal)
 
-        // Empresa padrão gravada diretamente no cadastro do usuário
         const userEmpresaPadraoId = u.getString('empresa_padrao_id') || ''
         const chosenEmpresaId = userEmpresaPadraoId || primaryMembro?.empresa_id || ''
         const chosenEmpresaNome =
-          empresaMap[chosenEmpresaId]?.nome_fantasia ||
+          empresaMap.get(chosenEmpresaId)?.nome_fantasia ||
           primaryMembro?.empresa_nome ||
           'Grupo Pedreira Cordeiro'
 
@@ -101,6 +204,10 @@ routerAdd(
       return e.json(200, {
         success: true,
         operadores: result,
+        page: page,
+        perPage: perPage,
+        totalItems: totalUsuarios,
+        totalPages: totalPages,
       })
     } catch (err) {
       console.log('Erro ao listar operadores:', err)

@@ -94,6 +94,32 @@ cronAdd('fiscal_sync_diario', '40 5 * * *', () => {
     let atualizadas = 0
     let falha = ''
 
+    // Performance: carrega os fornecedores da empresa UMA única vez em um Map
+    // chaveado pelo CNPJ/CPF normalizado — nunca uma consulta por nota.
+    const fornecedoresPorCnpj = new Map()
+    try {
+      const TAM_PAGINA_FORN = 200
+      let paginaForn = 1
+      while (true) {
+        const pagina = $app.findRecordsByFilter(
+          'fornecedores',
+          `empresa_id = '${empresaId}'`,
+          '',
+          TAM_PAGINA_FORN,
+          (paginaForn - 1) * TAM_PAGINA_FORN,
+        )
+        if (pagina && pagina.length > 0) {
+          for (const f of pagina) {
+            const doc = soDigitos(f.getString('cnpj_cpf'))
+            if (doc) fornecedoresPorCnpj.set(doc, f)
+          }
+        }
+        if (!pagina || pagina.length < TAM_PAGINA_FORN) break
+        paginaForn++
+        if (paginaForn > 100) break // trava de segurança
+      }
+    } catch (_) {}
+
     try {
       for (let rodada = 0; rodada < 10; rodada++) {
         const res = $http.send({
@@ -134,22 +160,12 @@ cronAdd('fiscal_sync_diario', '40 5 * * *', () => {
           if (chave.length !== 44) continue
 
           const cnpjEmit = soDigitos(n.documento_emitente || '')
+
+          // Fornecedor correspondente (por CNPJ/CPF, ignorando máscara) — via Map carregado 1x
           let fornecedorId = ''
-          try {
-            const forn = $app.findRecordsByFilter(
-              'fornecedores',
-              `empresa_id = '${empresaId}'`,
-              '',
-              500,
-              0,
-            )
-            for (const f of forn) {
-              if (cnpjEmit && soDigitos(f.getString('cnpj_cpf')) === cnpjEmit) {
-                fornecedorId = f.id
-                break
-              }
-            }
-          } catch (_) {}
+          if (cnpjEmit && fornecedoresPorCnpj.has(cnpjEmit)) {
+            fornecedorId = fornecedoresPorCnpj.get(cnpjEmit).id
+          }
 
           let existente = null
           try {

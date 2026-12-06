@@ -48,16 +48,34 @@ export interface RedefinirSenhaResponse {
 
 export const operadoresService = {
   /**
-   * Lista todos os operadores (requer privilégio de admin).
+   * Lista operadores (requer privilégio de admin), com paginação server-side.
+   * Percorre as páginas até esgotar (ou até `maxPaginas` quando informado).
    */
-  async listar(): Promise<OperadorItem[]> {
-    const res = await pb.send<{ success: boolean; operadores: OperadorItem[] }>(
-      '/backend/v1/operadores',
-      {
+  async listar(maxPaginas = 50): Promise<OperadorItem[]> {
+    const TAM_PAGINA = 100
+    const todos: OperadorItem[] = []
+    let pagina = 1
+    while (pagina <= maxPaginas) {
+      const query = `page=${pagina}&perPage=${TAM_PAGINA}`
+      const res = await pb.send<{
+        success: boolean
+        operadores: OperadorItem[]
+        page?: number
+        perPage?: number
+        totalItems?: number
+        totalPages?: number
+      }>('/backend/v1/operadores?' + query, {
         method: 'GET',
-      },
-    )
-    return res.operadores || []
+      })
+      const lote = res.operadores || []
+      todos.push(...lote)
+      const totalPages = res.totalPages ?? 0
+      if (lote.length === 0) break
+      if (totalPages && pagina >= totalPages) break
+      if (lote.length < TAM_PAGINA) break
+      pagina++
+    }
+    return todos
   },
 
   /**
